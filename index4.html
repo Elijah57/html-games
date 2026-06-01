@@ -1,0 +1,248 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>Penalty Game</title>
+
+        <style>
+            body {
+                font-family: Arial;
+                text-align: center;
+            }
+
+            canvas {
+                border: 2px solid black;
+            }
+
+            button {
+                padding: 10px 20px;
+                margin: 10px;
+                font-size: 16px;
+            }
+        </style>
+    </head>
+
+    <body>
+        <h2>Penalty Game</h2>
+
+        <button onclick="shoot('left')">Shoot Left</button>
+        <button onclick="shoot('right')">Shoot Right</button>
+
+        <p id="message">Take a shot</p>
+        <p id="score">Score: 0</p>
+
+        <canvas id="gameCanvas" width="700" height="450"></canvas>
+
+        <script>
+            const canvas = document.getElementById("gameCanvas");
+            const ctx = canvas.getContext("2d");
+
+            let score = 0;
+            let shotActive = false;
+
+            const goal = {
+                left: 250,
+                right: 450,
+                y: 80,
+            };
+
+            const ball = {
+                x: 350,
+                y: 360,
+                radius: 10,
+                vx: 0,
+                vy: 0,
+            };
+
+            const keeper = {
+                x: 330,
+                y: 90,
+                width: 80,
+                height: 20,
+                speed: 4,
+                targetX: 330,
+            };
+
+            function drawField() {
+                for (let i = 0; i < canvas.height; i += 40) {
+                    ctx.fillStyle = i % 80 === 0 ? "#3c9d3c" : "#2e8b57";
+                    ctx.fillRect(0, i, canvas.width, 40);
+                }
+
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 3;
+
+                ctx.strokeRect(220, 60, 260, 120);
+                ctx.strokeRect(280, 60, 140, 60);
+
+                ctx.beginPath();
+                ctx.arc(350, 230, 4, 0, Math.PI * 2);
+                ctx.fillStyle = "white";
+                ctx.fill();
+            }
+
+            function drawGoal() {
+                ctx.strokeStyle = "white";
+                ctx.lineWidth = 6;
+
+                ctx.beginPath();
+                ctx.moveTo(goal.left, goal.y);
+                ctx.lineTo(goal.right, goal.y);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(goal.left, goal.y);
+                ctx.lineTo(goal.left, goal.y + 50);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(goal.right, goal.y);
+                ctx.lineTo(goal.right, goal.y + 50);
+                ctx.stroke();
+            }
+
+            function drawBall() {
+                ctx.beginPath();
+                ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+                ctx.fillStyle = "white";
+                ctx.fill();
+            }
+
+            function drawKeeper() {
+                ctx.fillStyle = "blue";
+                ctx.fillRect(keeper.x, keeper.y, keeper.width, keeper.height);
+            }
+
+            // function shoot(direction) {
+            //     if (shotActive) return;
+
+            //     const speed = 7;
+            //     let angle;
+
+            //     if (direction === "left") {
+            //         angle = -Math.PI / 2 - 0.25;
+            //         keeper.targetX = goal.left;
+            //     } else {
+            //         angle = -Math.PI / 2 + 0.25;
+            //         keeper.targetX = goal.right - keeper.width;
+            //     }
+
+            //     ball.vx = Math.cos(angle) * speed;
+            //     ball.vy = Math.sin(angle) * speed;
+
+            //     shotActive = true;
+            // }
+
+            // goal keeper should be random
+            function shoot(direction) {
+                if (shotActive) return;
+
+                const speed = 7;
+                let angle;
+
+                if (direction === "left") {
+                    angle = -Math.PI / 2 - 0.25;
+                } else {
+                    angle = -Math.PI / 2 + 0.25;
+                }
+
+                ball.vx = Math.cos(angle) * speed;
+                ball.vy = Math.sin(angle) * speed;
+
+                const positions = [
+                    goal.left,
+                    (goal.left + goal.right) / 2 - keeper.width / 2,
+                    goal.right - keeper.width,
+                ];
+
+                keeper.targetX =
+                    positions[Math.floor(Math.random() * positions.length)];
+
+                shotActive = true;
+            }
+            function updateKeeper() {
+                if (keeper.x < keeper.targetX) keeper.x += keeper.speed;
+
+                if (keeper.x > keeper.targetX) keeper.x -= keeper.speed;
+            }
+
+            function checkKeeperCollision() {
+                if (
+                    ball.x > keeper.x &&
+                    ball.x < keeper.x + keeper.width &&
+                    ball.y - ball.radius <= keeper.y + keeper.height &&
+                    ball.y > keeper.y
+                ) {
+                    ball.vy = Math.abs(ball.vy) * 0.6;
+                    ball.vx *= 0.3;
+
+                    document.getElementById("message").innerText =
+                        "Saved by goalkeeper";
+
+                    shotActive = false;
+                    setTimeout(resetBall, 1200);
+
+                    return true;
+                }
+
+                return false;
+            }
+
+            function checkGoal() {
+                if (ball.x >= goal.left && ball.x <= goal.right) {
+                    score++;
+                    document.getElementById("score").innerText =
+                        "Score: " + score;
+                    document.getElementById("message").innerText = "GOAL!";
+                } else {
+                    document.getElementById("message").innerText =
+                        "Missed the post";
+                }
+
+                shotActive = false;
+                setTimeout(resetBall, 1200);
+            }
+
+            function resetBall() {
+                ball.x = 350;
+                ball.y = 360;
+                ball.vx = 0;
+                ball.vy = 0;
+
+                keeper.targetX = 330;
+            }
+
+            function updateBall() {
+                if (!shotActive) return;
+
+                ball.x += ball.vx;
+                ball.y += ball.vy;
+
+                if (checkKeeperCollision()) return;
+
+                if (ball.y <= goal.y) {
+                    checkGoal();
+                }
+            }
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                drawField();
+                drawGoal();
+                drawKeeper();
+                drawBall();
+            }
+
+            function gameLoop() {
+                updateKeeper();
+                updateBall();
+                draw();
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            gameLoop();
+        </script>
+    </body>
+</html>
