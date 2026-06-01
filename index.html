@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title>Penalty Prediction Game</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+
+    <body>
+        <h2>Penalty Prediction Game</h2>
+
+        <div class="controls">
+            <button onclick="predict('left')">Predict Left</button>
+            <button onclick="predict('right')">Predict Right</button>
+        </div>
+
+        <p id="result">Make your prediction</p>
+        <p id="score">Score: 0</p>
+
+        <canvas id="gameCanvas" width="700" height="450"></canvas>
+
+        <script src="game.js"></script>
+    </body>
+</html>
